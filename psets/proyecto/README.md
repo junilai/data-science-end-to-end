@@ -81,6 +81,7 @@ Las métricas que se vigilan, cuándo se conocen y con qué umbral alertan está
 python -m monitoreo.simular_lote 2026-07-27 2026-08-23   # simula 4 semanas del lote contra el servicio
 python -m monitoreo.desempeno 2026-09-01                 # MAE y costo por semana y version, con la verdad conocida a esa fecha
 python -m monitoreo.deriva_proyecto                      # simula derivas, elige el umbral y guarda la referencia del servicio
+python -m monitoreo.criterio_retirada 2026-09-01         # aplica el criterio de retirada (docs/criterio_retirada.md) semana a semana
 ```
 
 ### Pruebas
