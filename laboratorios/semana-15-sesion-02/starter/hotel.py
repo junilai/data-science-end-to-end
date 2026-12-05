@@ -26,7 +26,7 @@ NUMERICAS = [
 # cancelo o el huesped ya se fue. Quitala.
 CATEGORICAS = [
     "hotel", "meal", "country", "market_segment", "distribution_channel",
-    "reserved_room_type", "deposit_type", "customer_type", "agent", "reservation_status",
+    "reserved_room_type", "deposit_type", "customer_type", "agent",
 ]
 
 # La accion: el hotel sobrevende la habitacion de cada reserva que el modelo
