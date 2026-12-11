@@ -16,17 +16,19 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿qué es la paradoja de la exactitud (accuracy paradox)? ¿Qué métricas recomienda en su lugar?**
 
-_(tu respuesta)_
+La paradoja de la exactitud pasa cuando una clase es muy poco frecuente. Si solo el 1 por ciento de los pagos son fraude, un modelo que dice siempre que no hay fraude tiene 99 por ciento de exactitud y sin embargo no sirve para nada, porque no encuentra ningún fraude. La exactitud alta engaña. En su lugar se recomiendan la precisión y el recall de la clase que importa, el F1 que combina las dos, la matriz de confusión y métricas como el área bajo la curva, que sí muestran si el modelo encuentra los casos raros.
 
 **El artículo cita la ley de Goodhart: "cuando una medida se convierte en objetivo, deja de ser una buena medida". ¿Qué ejemplo da, y qué tiene que ver con elegir un modelo por una sola métrica?**
 
-_(tu respuesta)_
+Un ejemplo clásico es el de las cobras en la India. Para acabar con ellas se pagaba por cada cobra muerta, y la gente empezó a criarlas para cobrar la recompensa, así que al final había más cobras. La medida se cumplía pero el objetivo real empeoraba. Con los modelos pasa lo mismo, si elijo solo por una métrica termino optimizando ese número y no lo que de verdad importa. Un modelo puede ganar en exactitud o en MAE y aun así fallar en los casos caros, como los viajes que generan reclamos. Por eso conviene mirar varias métricas y la que refleja el costo real del error.
 
 ## Pregunta de apertura
 
 La sesión pasada elegiste el modelo con menor error sobre los 595 viajes de prueba. ¿Cuánto cambiaría ese error si la división hubiera sido otra? ¿Lo viste en algún lado del registro?
 
-_(tu respuesta)_
+Bastante, en comparación con lo que separaba a los modelos. Con validación cruzada de 5 pliegues, el mismo gradient boosting dio 1.28, 1.24, 1.16, 1.24 y 1.23 (promedio 1.2288, desviación 0.036). Entre el mejor y el peor pliegue hay 0.12 dólares: unas cinco veces lo que separaba al gradient boosting del bosque con una sola división (0.02). Ya lo había visto con la semilla: 1.2754 con la 42 y 1.1867 con la 7.
+
+En el registro **no se veía**. Cada corrida guarda un solo número, el error sobre sus 595 viajes de prueba, sin ningún rango alrededor. Solo comparando dos corridas con distinta `semilla_division` aparece la diferencia. Por eso el error tiene que reportarse con su variación (promedio y desviación de varios pliegues), y no como un número único.
 
 ## Ejercicio 1: tres formas de validar el mismo modelo
 
@@ -152,4 +154,6 @@ Elegí el **costo asimétrico**: en emergencias, **subestimar es más caro que s
 
 La app de taxis usa dos modelos: uno estima la tarifa antes de pedir el viaje, otro decide si un pago es fraude. ¿Alguno de los dos se podría calcular una vez por noche para todos los casos posibles? ¿Cuál tiene que responder en el momento, y en cuánto tiempo?
 
-_(tu respuesta)_
+**La tarifa sí, en parte.** Para los viajes reservados para el día siguiente, el origen, el destino y la hora se conocen de antemano, así que se pueden estimar de noche, en lote, y dejar en una tabla. Lo que no se puede hacer de noche es calcular *todos los casos posibles*: la distancia es continua y el pasajero puede pedir cualquier combinación de zonas a cualquier hora. Para un viaje pedido en el momento, la tarifa tiene que calcularse cuando escribe el destino, en menos de un segundo, porque está mirando la pantalla.
+
+**El fraude tiene que responder en el momento**, siempre. Depende del pago mismo (el monto, la tarjeta, el dispositivo), que no existe hasta que el pasajero paga, y la decisión tiene que tomarse antes de aprobar el cobro. Debería responder en unas decenas o pocos cientos de milisegundos, dentro del flujo de pago, sin que el pasajero note la espera.

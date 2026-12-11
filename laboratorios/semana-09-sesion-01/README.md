@@ -24,17 +24,20 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿qué diferencia a una feature que tiene sentido de negocio de una que solo mejora una métrica?**
 
-_(tu respuesta)_
+Una feature con sentido de negocio nace de algo que pasa en la realidad y que alguien del negocio reconoce, por eso se puede explicar y se espera que siga funcionando con datos nuevos. Una que solo mejora la métrica puede salir de probar combinaciones hasta que el error baja, pero nadie sabe por qué ayuda y muchas veces es casualidad de esos datos o incluso una fuga. La primera hace al modelo más confiable y la segunda solo lo hace verse mejor en la evaluación.
 
 **Elige uno de los ejemplos del artículo: ¿qué conocimiento del negocio traduce a una columna, y cómo?**
 
-_(tu respuesta)_
+Tomo el ejemplo de un comercio que quiere saber qué clientes volverán a comprar. El conocimiento del negocio es que un cliente que compró hace poco, que compra seguido y que gasta más tiene más probabilidad de volver. Eso se traduce en tres columnas calculadas a partir del historial de compras de cada cliente, los días desde su última compra, cuántas compras hizo en un período y cuánto gastó en total. El modelo no podría ver ese patrón mirando las compras sueltas, pero con esas columnas sí.
 
 ## Pregunta de apertura
 
 La exploración encontró dos patrones que no existen como columnas: la tarifa fija entre JFK y Manhattan, y viajes que cuestan más por kilómetro a ciertas horas. El modelo solo ve columnas. ¿Cómo le das esa información?
 
-_(tu respuesta)_
+Construyendo columnas nuevas a partir de las que sí existen, con lo que sé del negocio:
+
+- **Tarifa fija:** `es_tarifa_fija`, que vale 1 si el viaje une JFK Airport con una zona de Manhattan (`zona_origen` y `zona_destino`). El modelo no puede adivinar una regla que depende de dos columnas a la vez y que da exactamente 70, pero sí puede usar una columna que la marque. En la exploración eran 300 viajes, todos JFK ↔ Manhattan o Harlem.
+- **La hora:** sale de `fecha_hora_inicio`. Se extraen la hora, el día de la semana, si es fin de semana y si es hora pico. La hora va además como ciclo (`hora_sin` y `hora_cos`), para que las 23:00 y las 00:00 queden juntas. La hora pico importa porque el taxímetro cobra también por tiempo: en hora pico el km costó 3.52 contra 3.22.
 
 ## Ejercicio 1: features de fecha y hora
 
@@ -149,4 +152,6 @@ Debajo de cada feature: de qué hallazgo o conocimiento del dominio sale, qué e
 
 Para escalar la distancia antes de entrenar, le restas la media y la divides por la desviación estándar. ¿Con qué viajes calculas esa media: con todos, o solo con los de entrenamiento? ¿Cambia algo?
 
-_(tu respuesta)_
+**Solo con los de entrenamiento.** El escalador se ajusta (`fit`) con el entrenamiento, y con esa media y esa desviación se transforman el entrenamiento y la prueba. Si la media sale de todos los viajes, los de prueba ya influyeron en cómo se prepararon los datos de entrenamiento: es una fuga. La evaluación deja de medir lo que pasará con viajes que el modelo nunca vio.
+
+¿Cambia algo? En los números, casi nada: la media de la distancia es 8.517 con todos los viajes y 8.572 solo con los de entrenamiento, y el MAE pasa de 2.5375 a 2.5373. Que casi no cambie no quiere decir que esté bien. Con pocos datos, con una partición por tiempo o con estadísticas que dependen del objetivo, la diferencia sí se nota. Por eso la preparación va dentro de un `Pipeline` que se ajusta solo con el entrenamiento.

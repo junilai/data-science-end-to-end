@@ -24,17 +24,19 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿qué es la fuga de información, y por qué un modelo con fuga puede verse excelente en la evaluación y fallar en producción?**
 
-_(tu respuesta)_
+La fuga de información pasa cuando el modelo usa al entrenar algún dato que no va a tener cuando tenga que predecir de verdad, ya sea información del futuro o del propio resultado que quiere adivinar. En la evaluación se ve excelente porque ese dato le da la respuesta casi hecha. Pero en producción ese dato no existe todavía, entonces el modelo pierde justo lo que más usaba y se equivoca mucho más de lo que prometía la evaluación.
 
 **El artículo describe varias formas en que se produce una fuga. ¿Cuál de ellas viste la sesión pasada con la duración del viaje?**
 
-_(tu respuesta)_
+La fuga por usar una variable que solo se conoce después del resultado, que también se llama fuga del objetivo. La duración del viaje tiene una correlación de 0.956 con la tarifa, pero solo se sabe cuando el viaje termina, y la tarifa hay que estimarla antes de pedir el taxi. Si el modelo la usa se ve muy bien en la evaluación y en la app no podría calcularse. Lo mismo pasa con la propina.
 
 ## Pregunta de apertura
 
 Para escalar la distancia, le restas la media y la divides por la desviación estándar. ¿Con qué viajes calculas esa media: con todos, o solo con los de entrenamiento? ¿Cambia algo?
 
-_(tu respuesta)_
+**Solo con los de entrenamiento.** El escalador se ajusta (`fit`) con el entrenamiento, y con esa media y esa desviación se transforman el entrenamiento y la prueba. Si la media sale de todos los viajes, los de prueba ya influyeron en cómo se prepararon los datos de entrenamiento: es una fuga. La evaluación deja de medir lo que pasará con viajes que el modelo nunca vio.
+
+¿Cambia algo? En los números, casi nada: la media de la distancia es 8.517 con todos los viajes y 8.572 solo con los de entrenamiento, y el MAE pasa de 2.5375 a 2.5373. Que casi no cambie no quiere decir que esté bien. Con pocos datos, con una partición por tiempo o con estadísticas que dependen del objetivo, la diferencia sí se nota. Por eso la preparación va dentro de un `Pipeline` que se ajusta solo con el entrenamiento.
 
 ## Ejercicio 1: encontrar y corregir la fuga
 
@@ -183,4 +185,6 @@ categoricas__nombre_dia_Viernes, ya_listas__es_fin_de_semana, ya_listas__es_feri
 
 Ya tienes los datos listos para entrenar. Si entrenas dos modelos sobre el mismo conjunto y uno da un error mucho menor en entrenamiento que en prueba, ¿qué le está pasando?
 
-_(tu respuesta)_
+Se está **sobreajustando**: memoriza el ruido de los viajes de entrenamiento en vez de aprender el patrón, así que se equivoca poco con los viajes que ya vio y mucho con los nuevos. El ejemplo típico es un árbol sin límite de profundidad, que puede dejar un viaje por hoja: en el laboratorio dio 0.0029 de MAE en entrenamiento y 1.70 en prueba.
+
+Lo que importa es el error en prueba, no el de entrenamiento. Se corrige limitando al modelo (profundidad máxima, mínimo de viajes por hoja), promediando muchos árboles (un bosque) o con más datos. Y la brecha entre los dos errores se mira con validación cruzada, no con una sola división.

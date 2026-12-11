@@ -16,17 +16,27 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿qué pasos separan un modelo entrenado en un notebook de un modelo que otra aplicación puede usar?**
 
-_(tu respuesta)_
+Primero hay que guardar el modelo entrenado en un archivo, por ejemplo con joblib o pickle, junto con su preparación de datos. Después se escribe un servicio web, con Flask o FastAPI, que carga ese archivo y tiene una ruta que recibe los datos de entrada y devuelve la predicción. Luego se define bien qué datos recibe y qué responde, y se prueba localmente. Después se empaqueta todo en un contenedor de Docker con sus dependencias, y al final se despliega en un servidor o en la nube para que otras aplicaciones lo puedan llamar por internet.
 
 **¿Para qué usa el artículo un contenedor, si el servicio ya corre en la máquina de quien lo escribió?**
 
-_(tu respuesta)_
+Porque que funcione en mi máquina no garantiza que funcione en otra. Mi computadora tiene sus propias versiones de Python y de las librerías, y otra máquina o el servidor pueden tener otras. El contenedor empaqueta el código, el modelo y todas las dependencias con sus versiones exactas, así el servicio corre igual en cualquier lugar. También facilita subirlo a la nube y levantar varias copias si hay muchas peticiones.
 
 ## Pregunta de apertura
 
 La sesión pasada, la app leía las tarifas de una tabla calculada de noche. Cuando un pasajero escribe un destino que no estaba reservado, no hay ninguna fila que leer. ¿Qué tendría que existir para que la app le pregunte al modelo en ese momento, y qué le mandaría?
 
-_(tu respuesta)_
+**Un servicio en línea** que tenga el modelo cargado en memoria y responda por HTTP: una API (con FastAPI, por ejemplo) con una ruta `POST /predecir`, encendida todo el tiempo y con una dirección que la app conozca.
+
+La app le mandaría, en JSON, **los datos del viaje que existen en el momento de pedirlo**:
+- `fecha_hora_inicio`;
+- `zona_origen` y `zona_destino`;
+- la distancia estimada de la ruta;
+- `pasajeros` y `metodo_pago`, si se conocen.
+
+Nunca la duración ni la propina, que se conocen al terminar el viaje.
+
+El servicio valida la entrada con un esquema. Si falta un campo obligatorio, responde un error 422 en vez de inventar una tarifa. Después calcula las mismas features que en el entrenamiento (hora pico, `es_tarifa_fija`) y devuelve la tarifa estimada y la versión del modelo que la calculó.
 
 ## Ejercicio 1: la tarifa, como servicio
 
@@ -181,4 +191,9 @@ El valor real del 2026-08-31 fue 119. Para Quito el mismo día, el servicio esti
 
 Tu servicio carga `modelo.joblib`, el archivo que exportaste hoy. Si la semana que viene reentrenas y vuelves a exportar, el archivo se reemplaza. Si mañana un usuario reclama por una predicción de hoy, ¿cómo sabrías qué modelo la produjo? ¿Y cómo volverías al modelo anterior si el nuevo resulta peor?
 
-_(tu respuesta)_
+**Con un archivo que se reemplaza, no lo sabría:** el `modelo.joblib` de hoy ya no existiría. Hacen falta dos cosas:
+
+- **Que cada predicción diga qué versión la produjo.** El servicio guarda la `version_modelo` en cada respuesta y en el registro de predicciones, junto con la entrada. Así, ante un reclamo, busco esa predicción y veo la versión exacta.
+- **Que los modelos no se sobrescriban, sino que se registren.** Cada versión queda en un registro de modelos (el de MLflow), con su corrida: parámetros, datos, métricas y el modelo guardado. El servicio carga "la versión con el alias `produccion`", no un archivo suelto.
+
+Para volver al anterior, muevo el alias `produccion` a la versión previa y vuelvo a desplegar, sin reentrenar nada. La versión nueva sigue en el registro, para investigar por qué salió peor.

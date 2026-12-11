@@ -20,17 +20,33 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿para qué tipo de datos y de problema conviene el aprendizaje automático clásico, y para cuál un LLM?**
 
-_(tu respuesta)_
+El aprendizaje automático clásico conviene para **datos estructurados o tabulares**, con un objetivo concreto y ejemplos etiquetados de esa tarea: clasificación, regresión, agrupamiento y pronóstico. Funciona con datasets chicos, y es lo indicado cuando la latencia es crítica o hace falta explicar la predicción. El ejemplo del artículo es el mantenimiento predictivo con series de tiempo de sensores, donde un modelo clásico le gana a un LLM.
+
+Un LLM conviene para **datos no estructurados, sobre todo texto**: generar texto, razonar sobre el significado y entender lenguaje con matices. Los ejemplos son la atención al cliente y el análisis de documentos. También sirve cuando no hay datos etiquetados para entrenar, porque puede trabajar sin ejemplos de la tarea (*zero-shot*). El artículo agrega que en la práctica muchas organizaciones combinan los dos.
 
 **El artículo compara las dos opciones en datos, costo y explicabilidad. ¿Cuál de esas tres diferencias pesa más para tu proyecto?**
 
-_(tu respuesta)_
+**La explicabilidad.** El modelo estima las emergencias de cada cantón a 7 días, y con eso la jefatura de planificación arma los turnos. Si el modelo dice que un cantón va a tener el doble que la semana pasada, alguien tiene que poder ver por qué: la media de las últimas 4 semanas, el mismo día de la semana, un feriado. El artículo dice que un árbol de decisión da un camino de decisión claro, mientras que un LLM es una caja negra con miles de millones de parámetros.
+
+Las otras dos diferencias ya apuntan al mismo lado, así que no deciden nada:
+- **Datos:** los del proyecto son una tabla de 422 912 cantón-días con números y fechas, no texto.
+- **Costo:** un gradient boosting se entrena en minutos en una laptop.
+
+Un LLM no tiene ninguna ventaja con estos datos.
 
 ## Pregunta de apertura
 
 Para estimar la tarifa de un viaje, podrías entrenar un ensamblaje, entrenar una red neuronal o escribirle a un LLM los datos del viaje y pedirle un número. ¿Qué tendrías que medir de cada opción, además del error, para decidir cuál usar en la app de taxis?
 
-_(tu respuesta)_
+Además del error, mediría lo que la app necesita al momento de pedir el taxi:
+
+- **Latencia:** cuánto tarda cada estimación. El pasajero espera la tarifa al escribir el destino, así que tiene que llegar en milisegundos, no en segundos. Un LLM a través de una API tarda mucho más que un ensamblaje en memoria.
+- **Costo por predicción:** el ensamblaje y la red corren en el servidor propio. El LLM cobra por cada consulta (tokens), y la app hace miles al día.
+- **Consistencia:** el mismo viaje tiene que dar la misma tarifa. Un LLM puede devolver números distintos para la misma pregunta, o un número inventado.
+- **Explicabilidad:** cuando alguien reclama por una tarifa, hay que poder decir de dónde salió (distancia, zona, hora pico, tarifa fija).
+- **Datos y mantenimiento:** cuántos viajes necesita para entrenar, cuánto cuesta reentrenarlo cuando cambia la tarifa, y si dependo de un proveedor externo con los datos de mis pasajeros.
+
+Con datos tabulares y una respuesta numérica, el ensamblaje gana en casi todo esto. La red se justifica solo si mejora el error de verdad, y el LLM no aporta nada que no haga mejor un modelo entrenado con los viajes.
 
 ## Ejercicio 1: una red neuronal frente al ensamblaje
 
@@ -138,4 +154,13 @@ Línea base de la sesión pasada ("igual que hoy"): 6.778 en prueba.
 
 Dos compañeros reportan errores distintos para "el mismo" gradient boosting sobre los mismos datos de taxis. ¿Qué tendrías que saber de cada corrida para descubrir por qué no coinciden?
 
-_(tu respuesta)_
+Todo lo que podría cambiar el resultado, y no solo el error final:
+
+- **La división de los datos:** qué viajes quedaron en prueba (la semilla). Fue la causa en el laboratorio: el mismo gradient boosting dio 1.2754 con la semilla 42 y 1.1867 con la 7.
+- **Los datos:** qué versión del archivo, con cuántas filas y con qué limpieza (una huella del archivo).
+- **Los hiperparámetros**, incluido `random_state`.
+- **El código:** la preparación y el commit con que se corrió.
+- **El ambiente:** las versiones de scikit-learn y pandas.
+- **El modelo entrenado**, para volver a evaluarlo sin reentrenar.
+
+Sin eso registrado en cada corrida, no hay forma de saber cuál de las dos tiene razón. Lo más probable es que las dos la tengan, sobre divisiones distintas.

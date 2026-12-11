@@ -18,17 +18,19 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿qué es un ensamblaje, y en qué se diferencian bagging y boosting en la forma de combinar sus modelos?**
 
-_(tu respuesta)_
+Un ensamblaje es un modelo hecho de muchos modelos más simples cuyas predicciones se combinan en una sola. En bagging cada modelo se entrena por separado y al mismo tiempo, con una muestra al azar distinta de los datos, y al final se promedian sus predicciones o se vota, como en el bosque aleatorio. Esto sobre todo baja la variación del modelo. En boosting los modelos se entrenan uno después de otro y cada nuevo se enfoca en corregir los errores que dejaron los anteriores, y la predicción final es la suma de todos, como en el gradient boosting. Esto sobre todo baja el sesgo.
 
 **¿Por qué un promedio de muchos árboles puede equivocarse menos que el mejor de esos árboles por separado?**
 
-_(tu respuesta)_
+Porque cada árbol se equivoca de una forma un poco distinta, unos por arriba y otros por abajo, y al promediar esos errores se compensan entre sí. Lo que queda es el patrón que todos comparten. Un solo árbol aunque sea el mejor tiene su propio ruido y depende mucho de los datos con que se entrenó, mientras que el promedio es más estable. Para que funcione los árboles tienen que ser diferentes entre sí, por eso cada uno se entrena con una muestra distinta y con variables al azar.
 
 ## Pregunta de apertura
 
 Ya tienes los datos listos para entrenar. Si entrenas dos modelos sobre el mismo conjunto y uno da un error mucho menor en entrenamiento que en prueba, ¿qué le está pasando?
 
-_(tu respuesta)_
+Se está **sobreajustando**: memoriza el ruido de los viajes de entrenamiento en vez de aprender el patrón, así que se equivoca poco con los viajes que ya vio y mucho con los nuevos. El ejemplo típico es un árbol sin límite de profundidad, que puede dejar un viaje por hoja: en el laboratorio dio 0.0029 de MAE en entrenamiento y 1.70 en prueba.
+
+Lo que importa es el error en prueba, no el de entrenamiento. Se corrige limitando al modelo (profundidad máxima, mínimo de viajes por hoja), promediando muchos árboles (un bosque) o con más datos. Y la brecha entre los dos errores se mira con validación cruzada, no con una sola división.
 
 ## Ejercicio 1: línea base, un árbol y un bosque
 
@@ -146,4 +148,12 @@ El mejor es **gradient boosting con max_depth=5**: MAE de **5.549** en prueba, c
 
 Para estimar la tarifa de un viaje, podrías entrenar un ensamblaje, entrenar una red neuronal o escribirle a un LLM los datos del viaje y pedirle un número. ¿Qué tendrías que medir de cada opción, además del error, para decidir cuál usar en la app de taxis?
 
-_(tu respuesta)_
+Además del error, mediría lo que la app necesita al momento de pedir el taxi:
+
+- **Latencia:** cuánto tarda cada estimación. El pasajero espera la tarifa al escribir el destino, así que tiene que llegar en milisegundos, no en segundos. Un LLM a través de una API tarda mucho más que un ensamblaje en memoria.
+- **Costo por predicción:** el ensamblaje y la red corren en el servidor propio. El LLM cobra por cada consulta (tokens), y la app hace miles al día.
+- **Consistencia:** el mismo viaje tiene que dar la misma tarifa. Un LLM puede devolver números distintos para la misma pregunta, o un número inventado.
+- **Explicabilidad:** cuando alguien reclama por una tarifa, hay que poder decir de dónde salió (distancia, zona, hora pico, tarifa fija).
+- **Datos y mantenimiento:** cuántos viajes necesita para entrenar, cuánto cuesta reentrenarlo cuando cambia la tarifa, y si dependo de un proveedor externo con los datos de mis pasajeros.
+
+Con datos tabulares y una respuesta numérica, el ensamblaje gana en casi todo esto. La red se justifica solo si mejora el error de verdad, y el LLM no aporta nada que no haga mejor un modelo entrenado con los viajes.

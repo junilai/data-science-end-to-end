@@ -22,17 +22,19 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿qué preguntas responde la exploración de datos antes de entrenar cualquier modelo?**
 
-_(tu respuesta)_
+La exploración sirve para conocer los datos antes de confiar en ellos. Responde preguntas como cuántas filas y columnas hay y de qué tipo es cada una, cuántos valores faltan y dónde, cómo se distribuye cada variable y si hay valores raros o imposibles. También ayuda a ver qué variables se relacionan con lo que quiero predecir y si hay errores de captura o datos duplicados. Con eso decido qué limpiar y qué supuestos del modelo se cumplen antes de entrenar.
 
 **El artículo distingue la exploración de una sola variable de la exploración de la relación entre dos. ¿Qué herramienta propone para cada una?**
 
-_(tu respuesta)_
+Para una sola variable se usan las estadísticas descriptivas como la media, la mediana, los cuartiles y el mínimo y máximo, junto con el histograma y el diagrama de caja si la variable es numérica o un conteo de frecuencias si es categórica. Para la relación entre dos variables se usa el gráfico de dispersión y la correlación cuando las dos son numéricas, y tablas cruzadas o promedios por grupo cuando una es categórica, por ejemplo la propina promedio según el método de pago.
 
 ## Pregunta de apertura
 
 Entrenas un modelo que predice la tarifa de un viaje en taxi. Sin que lo sepas, 15 de los 3000 viajes tienen una tarifa de 999.99 por un error de captura. ¿Qué le pasa al modelo? ¿Lo notarías mirando solo su resultado final?
 
-_(tu respuesta)_
+El modelo aprende de esos 15 viajes como si fueran reales. Son solo el 0.5 % de los datos, pero cada uno está unos 970 dólares por encima de lo normal. Un modelo que minimiza el error cuadrático (una regresión lineal, por ejemplo) hace lo posible por acercarse a ellos: la media de la tarifa sube de 26.52 a 31.39, la desviación estándar de 18.02 a 70.99, y la recta se tuerce hacia arriba. Termina estimando de más en viajes normales para "explicar" 15 viajes que no existen.
+
+**Mirando solo el resultado final, probablemente no lo notaría.** Vería un error un poco más alto, o uno que salta según qué viajes caen en prueba (si cae un 999.99, el RMSE se dispara), pero sin saber por qué. Lo encuentra la exploración antes de entrenar: el máximo de 999.99 en `describe()`, un histograma comprimido y los residuos del modelo.
 
 ## Ejercicio 1: resumen, distribución y atípicos
 
@@ -40,19 +42,34 @@ Notebook: [`starter/ejercicio1_explorar.ipynb`](./starter/ejercicio1_explorar.ip
 
 **Respuesta 1 (TODO 1), antes de ver la solución:** en `describe()`, ¿qué dos valores de la tabla te harían sospechar de un error sin necesidad de graficar nada?
 
-_(tu respuesta)_
+- **El mínimo de `duracion_min`, −74.** Un viaje no puede durar minutos negativos.
+- **El máximo de `tarifa`, 999.99.** Es casi 30 veces la mediana (22.60), con el formato típico de un valor de relleno. Además, la desviación estándar de la tarifa (70.99) es más del doble de su media (31.39): unos pocos valores enormes la están inflando.
+
+(Un tercero, más discreto: `pasajeros` tiene mínimo 0, y un viaje sin pasajeros tampoco tiene sentido.)
 
 **Respuesta 2 (TODO 2):** mira el histograma después del TODO 2. ¿Por qué casi todo el histograma queda comprimido a la izquierda?
 
-_(tu respuesta)_
+Por los 15 viajes con tarifa 999.99. El eje va de 1.60 a 999.99, y cada una de las 50 barras cubre unos 20 dólares. Las 2985 tarifas reales están entre 1.60 y 77.81, así que caen en las primeras 4 barras. Después hay un hueco vacío hasta la barra de 999.99. El error de captura no se ve como un problema en el histograma: se ve como si el gráfico no mostrara nada. Sin esos 15 viajes, la media baja de 31.39 a 26.52 y la desviación estándar de 70.99 a 18.02.
 
 **Respuesta 3 (TODO 3 y 4):** la regla del IQR marca más de 300 viajes con tarifa atípica. ¿Esperas que todos sean errores? ¿Cómo lo averiguarías?
 
-_(tu respuesta)_
+No. Un atípico es un valor lejos de los demás, no un valor imposible. De los 334 que marcó la regla, solo los 15 de 999.99 son errores.
+- **302 tienen tarifa exacta de 70.00.** Un valor redondo repetido 302 veces no es ruido: es una regla del negocio, la tarifa fija entre el aeropuerto JFK y Manhattan.
+- **Los otros 17 son viajes largos entre JFK y Brooklyn o Queens** (de 19 a 24 km, de 61.07 a 77.81 dólares). Cobran entre 2.87 y 3.46 dólares por km, como cualquier viaje (la mediana es 3.29).
+
+Lo averiguaría así:
+- con `value_counts()` de los atípicos, para ver si se repite un valor exacto (70.00 y 999.99);
+- cruzándolos con la distancia y las zonas, para ver si la tarifa corresponde al viaje (tarifa por km, origen y destino);
+- preguntando a quien conoce el negocio si existe una tarifa fija o un código de error.
+
+Solo un valor imposible o un código de relleno se borra. Los demás se explican.
 
 **Lo que confirmó la salida, TODO por TODO:**
 
-_(anota el límite superior, cuántos atípicos marcó y cómo se reparten)_
+- **TODO 1:** 3000 viajes y 10 columnas. Faltan 120 valores en `pasajeros` y 60 en `metodo_pago`. `describe()` muestra el mínimo de −74 en `duracion_min` y el máximo de 999.99 en `tarifa`.
+- **TODO 2:** casi todo el histograma queda en las primeras barras, y el diagrama de caja muestra los puntos de 999.99 muy separados del resto.
+- **TODO 3:** Q1 = 13.99, Q3 = 32.55, IQR = 18.56 y **límite superior 60.40**. Marcó **334 viajes** atípicos.
+- **TODO 4:** se reparten así: **302** con tarifa exacta de 70.00 (la tarifa fija de JFK), **15** con 999.99 (error de captura) y **17** viajes largos entre JFK y Brooklyn o Queens, de 61.07 a 77.81. Además hay **10 duraciones negativas**, que no coinciden con los 999.99: en total son 25 errores confirmados, y por eso el Ejercicio 2 queda con 2975 viajes.
 
 ## Durante el ConcepTest
 
@@ -134,4 +151,7 @@ En el paso 5 del notebook, para cada hallazgo: una celda de código con el núme
 
 La tarifa fija de JFK y la hora del día no existen como columnas del dataset de taxis. ¿Cómo le darías esa información a un modelo?
 
-_(tu respuesta)_
+Construyendo columnas nuevas a partir de las que sí existen, con lo que sé del negocio:
+
+- **Tarifa fija:** `es_tarifa_fija`, que vale 1 si el viaje une JFK Airport con una zona de Manhattan (`zona_origen` y `zona_destino`). El modelo no puede adivinar una regla que depende de dos columnas a la vez y que da exactamente 70, pero sí puede usar una columna que la marque. En la exploración eran 300 viajes, todos JFK ↔ Manhattan o Harlem.
+- **La hora:** sale de `fecha_hora_inicio`. Se extraen la hora, el día de la semana, si es fin de semana y si es hora pico. La hora va además como ciclo (`hora_sin` y `hora_cos`), para que las 23:00 y las 00:00 queden juntas. La hora pico importa porque el taxímetro cobra también por tiempo: en hora pico el km costó 3.52 contra 3.22.

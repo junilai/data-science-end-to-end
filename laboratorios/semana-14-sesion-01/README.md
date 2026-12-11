@@ -16,17 +16,19 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿qué es la deriva de datos y qué es la deriva conceptual? Da un ejemplo de cada una.**
 
-_(tu respuesta)_
+La deriva de datos es cuando cambia la distribución de lo que entra al modelo, por ejemplo en un feriado llegan muchos más viajes al aeropuerto de lo normal. Los datos son distintos pero la relación entre el viaje y la tarifa sigue igual. La deriva conceptual es cuando cambia la relación entre las entradas y lo que se quiere predecir, aunque los datos se vean iguales. Por ejemplo si sube la tarifa por kilómetro, el mismo viaje ahora cuesta más y el modelo sigue estimando el precio viejo.
 
 **¿Por qué el artículo dice que hay que monitorear las dos, y no solo el desempeño del modelo?**
 
-_(tu respuesta)_
+Porque el desempeño del modelo depende de conocer el resultado real y muchas veces ese dato llega tarde o nunca llega. La deriva de datos se puede medir enseguida con lo que entra, así que avisa antes de que el error suba. Además saber cuál de las dos está pasando ayuda a entender la causa y a decidir qué hacer. Si solo cambiaron los datos tal vez el modelo lo aguanta o hay un problema en la carga, y si cambió el concepto hay que reentrenar con datos nuevos.
 
 ## Pregunta de apertura
 
 Desde el 16 de noviembre, el modelo de la tarifa se equivoca casi cuatro veces más que en prueba. Los viajes que recibe son del mismo tipo que los de octubre: las mismas zonas, las mismas distancias, las mismas horas. ¿Qué cambió, entonces? ¿Lo hubieras detectado mirando solo los viajes que llegan?
 
-_(tu respuesta)_
+Cambió **la relación entre el viaje y la tarifa**, no los viajes: la misma distancia, a la misma hora y entre las mismas zonas cuesta ahora otra cosa. Por ejemplo, un aumento de la tarifa por taxímetro. Es **deriva conceptual**: el modelo sigue respondiendo como aprendió, y la realidad ya no es esa.
+
+**Mirando solo los viajes que llegan no lo habría detectado.** Su distribución es la de siempre. En la simulación de la semana del aumento, el PSI de la distancia y de la zona fue 0.077 y 0.062, dentro de lo normal, mientras el MAE subía a 4.16. Solo se ve comparando la tarifa estimada con la que se cobró de verdad, y esa comparación llega cuando se conoce el cobro.
 
 ## Ejercicio 1: ¿deriva de datos o deriva conceptual?
 
@@ -165,4 +167,8 @@ Si en cambio el costo sube después, paso a la regla de deriva de datos que dañ
 
 En las últimas cuatro sesiones construiste un servicio, un registro, métricas y alertas, con PSI, MAE, p95 y recall. ¿Qué cambia entre explicarle tu proyecto a otro científico de datos y a quien paga la factura? Escribe la primera oración que le dirías a cada uno.
 
-_(tu respuesta)_
+**Para un científico de datos:** "Un gradient boosting con el objetivo en log1p estima las emergencias de cada cantón a 7 días con un MAE de 5.55, 18 % menos que la línea base 'igual que hoy', validado con 5 cortes temporales y vigilado con PSI semanal y un costo asimétrico que castiga tres veces más quedarse corto."
+
+**Para quien paga:** "Si planifican los turnos con el modelo, cada semana quedan unas 441 emergencias menos sin un recurso previsto, y se liberan unas 1465 asignaciones que hoy sobran."
+
+Lo que cambia: al científico de datos le importa cómo se llegó al número (el modelo, la métrica, la validación) para poder discutirlo. A quien paga le importa qué gana o qué arriesga con la decisión que tiene que tomar, en sus unidades: emergencias y turnos, no MAE ni PSI. Con quien paga, la conclusión va primero y el método solo si lo pregunta.

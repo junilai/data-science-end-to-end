@@ -16,17 +16,35 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿qué es la gobernanza de modelos, y qué componentes la forman?**
 
-_(tu respuesta)_
+El artículo la define como **el proceso de principio a fin con que una organización establece, implementa y mantiene controles sobre el uso de sus modelos**: desde la documentación y el control de versiones hasta el *back-testing*, el monitoreo y la observabilidad.
+
+La forman cinco componentes:
+1. **Desarrollo y documentación del modelo:** por qué se eligió el método, qué supuestos tiene, con qué datos se entrenó y qué salidas se esperan.
+2. **Inventario de modelos:** todos los modelos en uso, en un solo lugar.
+3. **Validación y back-testing:** comprobar que el modelo hace lo que dice, contra datos históricos.
+4. **Despliegue y monitoreo:** vigilarlo una vez en producción.
+5. **Roles, responsabilidades y flujos de trabajo:** quién desarrolla, quién valida y quién aprueba, para que haya responsables en cada etapa, hasta el retiro del modelo.
 
 **El artículo pide un inventario central de modelos. ¿Qué datos tendría que tener ese inventario sobre cada modelo, y para qué los necesita alguien que no lo entrenó?**
 
-_(tu respuesta)_
+Según el artículo, el inventario registra de cada modelo **su propósito, su dueño, su metodología y en qué etapa del ciclo de vida está**. Incluye todos los modelos, hasta los que viven dentro de una hoja de cálculo. Le sumaría lo que el artículo pide en la documentación: los datos con que se entrenó, sus supuestos y las salidas esperadas. Y también la versión en producción, sus métricas de validación y quién aprobó su uso. En el proyecto, eso es el registro de MLflow: cada versión con su corrida, sus parámetros, sus métricas y el alias `produccion`.
+
+Quien no lo entrenó lo necesita para:
+- **Decidir si confiar** en el modelo y en qué casos usarlo, sin leer el código.
+- **Responder a una auditoría o a un regulador.** El artículo cita una norma bancaria de EE. UU. (SR 11-7) que exige un inventario completo y una documentación "lo bastante clara para entenderla de forma independiente".
+- **Saber a quién preguntar** cuando algo falla.
+- **Evaluar el riesgo** del modelo y decidir a tiempo si se sigue usando.
 
 ## Pregunta de apertura
 
 La sesión pasada, tu servicio cargaba `modelo.joblib`. Si la semana que viene reentrenas y vuelves a exportar, el archivo se reemplaza. Si mañana un usuario reclama por una predicción de hoy, ¿cómo sabrías qué modelo la produjo? ¿Y cómo volverías al modelo anterior si el nuevo resulta peor?
 
-_(tu respuesta)_
+**Con un archivo que se reemplaza, no lo sabría:** el `modelo.joblib` de hoy ya no existiría. Hacen falta dos cosas:
+
+- **Que cada predicción diga qué versión la produjo.** El servicio guarda la `version_modelo` en cada respuesta y en el registro de predicciones, junto con la entrada. Así, ante un reclamo, busco esa predicción y veo la versión exacta.
+- **Que los modelos no se sobrescriban, sino que se registren.** Cada versión queda en un registro de modelos (el de MLflow), con su corrida: parámetros, datos, métricas y el modelo guardado. El servicio carga "la versión con el alias `produccion`", no un archivo suelto.
+
+Para volver al anterior, muevo el alias `produccion` a la versión previa y vuelvo a desplegar, sin reentrenar nada. La versión nueva sigue en el registro, para investigar por qué salió peor.
 
 ## Ejercicio 1: la tarifa, con registro
 
@@ -189,4 +207,11 @@ El número dice la versión que se **exportó**, no la que el registro tiene hoy
 
 Tu servicio responde en unos milisegundos, `/salud` dice que todo está bien, y cada tarifa dice qué versión la calculó. ¿Qué le pasa a un modelo que responde rápido pero cada vez peor? ¿Cómo te enterarías?
 
-_(tu respuesta)_
+Las métricas del sistema siguen perfectas mientras el modelo se equivoca cada vez más, porque miden el servicio y no las predicciones. Un modelo se degrada en silencio cuando cambia lo que llega (deriva de datos) o cuando cambia la relación entre los viajes y la tarifa (deriva conceptual), por ejemplo un aumento de la tarifa.
+
+Me enteraría comparando las predicciones con la realidad:
+- **Registrar cada predicción** con su entrada, su versión y una llave para unirla con la tarifa que se cobró de verdad.
+- **Calcular el error por semana y por versión** cuando llega esa verdad, con una alerta si sube sobre el error de prueba.
+- **Mientras tanto, vigilar la distribución** de las entradas y de las tarifas estimadas, que avisa antes pero no ve todos los cambios.
+
+En noviembre pasó justo eso: latencia p95 de 3.61 ms y 0 errores de servidor, y el MAE saltó a 4.29 desde la semana del 16.

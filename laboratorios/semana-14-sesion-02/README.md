@@ -16,19 +16,21 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿qué hay que saber de la audiencia antes de preparar la presentación? ¿Qué recomienda hacer con la jerga técnica?**
 
-_(tu respuesta)_
+Hay que saber quién es la audiencia, qué tanto sabe de datos, qué le preocupa y qué decisión tiene que tomar con lo que le voy a presentar. No es lo mismo hablarle a otro científico de datos que a un gerente. Con la jerga técnica la recomendación es evitarla o traducirla a palabras simples y a cosas que la audiencia entiende, como dinero, clientes o tiempo. En vez de hablar del MAE o del recall conviene explicar qué significa ese número para el negocio, y si hace falta un término técnico se explica con un ejemplo.
 
 **¿Qué lugar le da el artículo a las limitaciones y a la incertidumbre de los resultados?**
 
-_(tu respuesta)_
+Les da un lugar importante, hay que decirlas y no esconderlas. Contar qué no hace el modelo, en qué casos falla y cuánto puede variar el resultado genera confianza y evita que alguien tome una mala decisión creyendo que el número es exacto. Lo recomendable es presentarlas de forma clara y breve, junto a los resultados y en lenguaje simple, por ejemplo con un rango en vez de un solo número, sin que tapen la conclusión principal.
 
 ## Pregunta de apertura
 
 ¿Qué cambia entre explicarle tu proyecto a otro científico de datos y a quien paga la factura? Escribe la primera oración que le dirías a cada uno.
 
-_(la primera oración para un científico de datos)_
+**Para un científico de datos:** "Un gradient boosting con el objetivo en log1p estima las emergencias de cada cantón a 7 días con un MAE de 5.55, 18 % menos que la línea base 'igual que hoy', validado con 5 cortes temporales y vigilado con PSI semanal y un costo asimétrico que castiga tres veces más quedarse corto."
 
-_(la primera oración para quien paga)_
+**Para quien paga:** "Si planifican los turnos con el modelo, cada semana quedan unas 441 emergencias menos sin un recurso previsto, y se liberan unas 1465 asignaciones que hoy sobran."
+
+Lo que cambia: al científico de datos le importa cómo se llegó al número (el modelo, la métrica, la validación) para poder discutirlo. A quien paga le importa qué gana o qué arriesga con la decisión que tiene que tomar, en sus unidades: emergencias y turnos, no MAE ni PSI. Con quien paga, la conclusión va primero y el método solo si lo pregunta.
 
 ## Ejercicio 1: noviembre, para dos audiencias
 
@@ -182,4 +184,6 @@ La versión técnica dice la limitación con el número que la mide. La ejecutiv
 
 Hoy escribiste "qué no hace el modelo" en una diapositiva. Ahora imagina que sí lo hace mal: ¿bajo qué condición apagarías el modelo de tu proyecto, y quién tendría que enterarse?
 
-_(tu respuesta)_
+Lo apagaría si su error sube mucho por encima del que tuvo en prueba y se queda así varias semanas seguidas: por ejemplo, un costo asimétrico 30 % o más sobre el de prueba durante dos semanas, medido cuando llega la verdad, 7 días después. No lo apagaría por una semana mala suelta, porque los feriados son caros para cualquier modelo.
+
+Tendrían que enterarse la jefatura de planificación, que arma los turnos con la estimación y es la que decide, y los coordinadores de los cantones, que tendrían que volver a planificar como antes. También quien opera el servicio, para detener el lote de cada noche.

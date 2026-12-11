@@ -16,17 +16,38 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿por qué no alcanza con vigilar la salud y el volumen de peticiones del servicio? ¿Qué hay que medir además?**
 
-_(tu respuesta)_
+Porque un servicio puede estar sano y rápido mientras el modelo se degrada. El artículo dice que "no alcanza con seguir la salud y el volumen" del servicio: los modelos se degradan inevitablemente, y un cambio sutil en el ambiente donde operan puede alterar mucho su comportamiento.
+
+Además hay que medir:
+- **El desempeño contra la verdad (backtesting):** comparar las predicciones con lo que pasó, con precisión, recall, exactitud o AUC si se clasifica, o RMSE si se estima un número.
+- **Indicadores del negocio:** por ejemplo, registros o compras, junto con esas métricas.
+- **La deriva:** de las predicciones, de los datos de entrada y de las features.
+- **La calidad de los datos y del pipeline que los alimenta:** campos renombrados o mal mapeados, un cambio de esquema, o un pipeline que lee una versión vieja de una tabla.
+- **La diferencia entre cómo se preparan los datos al entrenar y al servir** (*training-serving skew*).
 
 **El artículo dice que la verdad (ground truth) a veces llega con demora, o no llega. ¿Qué propone medir mientras tanto?**
 
-_(tu respuesta)_
+Propone usar **métricas de deriva como indicadores** mientras la verdad no llega:
+
+- **Deriva de las predicciones:** cómo cambia la distribución de lo que el modelo responde. El supuesto es que, si el modelo se comporta como en el entrenamiento, probablemente tiene una calidad parecida.
+- **Deriva de los datos de entrada:** cómo cambia la distribución de lo que llega, contra los datos de entrenamiento. El artículo la llama un indicador temprano de la deriva conceptual, porque permite reentrenar antes de que se note en las predicciones. Sugiere medirla con la divergencia de Jensen-Shannon, la prueba de Kolmogorov-Smirnov o el PSI. Por ejemplo, con una alerta si la deriva sube 50 % de una semana a otra.
+- **Deriva de las features y de su atribución:** si las predicciones derivan y los datos no, puede haber cambiado el peso de cada feature.
+- **La calidad de los datos y el volumen:** una caída inesperada en la cantidad de predicciones exitosas.
+
+Recomienda elegir pocas métricas, rápidas y fáciles de interpretar, para no llenar de alertas a quien las recibe.
 
 ## Pregunta de apertura
 
 Tu servicio responde en unos milisegundos, `/salud` dice que todo está bien, y cada tarifa dice qué versión la calculó. ¿Qué le pasa a un modelo que responde rápido pero cada vez peor? ¿Cómo te enterarías?
 
-_(tu respuesta)_
+Las métricas del sistema siguen perfectas mientras el modelo se equivoca cada vez más, porque miden el servicio y no las predicciones. Un modelo se degrada en silencio cuando cambia lo que llega (deriva de datos) o cuando cambia la relación entre los viajes y la tarifa (deriva conceptual), por ejemplo un aumento de la tarifa.
+
+Me enteraría comparando las predicciones con la realidad:
+- **Registrar cada predicción** con su entrada, su versión y una llave para unirla con la tarifa que se cobró de verdad.
+- **Calcular el error por semana y por versión** cuando llega esa verdad, con una alerta si sube sobre el error de prueba.
+- **Mientras tanto, vigilar la distribución** de las entradas y de las tarifas estimadas, que avisa antes pero no ve todos los cambios.
+
+En noviembre pasó justo eso: latencia p95 de 3.61 ms y 0 errores de servidor, y el MAE saltó a 4.29 desde la semana del 16.
 
 ## Ejercicio 1: la tarifa, instrumentada
 
@@ -177,4 +198,6 @@ El primer caso solo lo ven el MAE y el costo asimétrico contra la verdad, 7 dí
 
 Desde el 16 de noviembre, el modelo de la tarifa se equivoca casi cuatro veces más que en prueba. Los viajes que recibe el servicio son del mismo tipo que los de octubre: las mismas zonas, las mismas distancias, las mismas horas. ¿Qué cambió, entonces? ¿Lo hubieras detectado mirando solo los viajes que llegan?
 
-_(tu respuesta)_
+Cambió **la relación entre el viaje y la tarifa**, no los viajes: la misma distancia, a la misma hora y entre las mismas zonas cuesta ahora otra cosa. Por ejemplo, un aumento de la tarifa por taxímetro. Es **deriva conceptual**: el modelo sigue respondiendo como aprendió, y la realidad ya no es esa.
+
+**Mirando solo los viajes que llegan no lo habría detectado.** Su distribución es la de siempre. En la simulación de la semana del aumento, el PSI de la distancia y de la zona fue 0.077 y 0.062, dentro de lo normal, mientras el MAE subía a 4.16. Solo se ve comparando la tarifa estimada con la que se cobró de verdad, y esa comparación llega cuando se conoce el cobro.

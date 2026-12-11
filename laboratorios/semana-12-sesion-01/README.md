@@ -24,17 +24,19 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿qué distingue un sistema de predicción batch de uno online? Da un ejemplo de cada uno.**
 
-_(tu respuesta)_
+En un sistema batch las predicciones se calculan por lotes cada cierto tiempo, por ejemplo una vez por noche, se guardan en una tabla y después la aplicación solo las lee. Un ejemplo son las recomendaciones de películas que una plataforma prepara de noche para cada usuario. En un sistema online la predicción se calcula en el momento en que alguien la pide, con los datos de ese instante, y tiene que responder rápido. Un ejemplo es detectar si un pago con tarjeta es fraude mientras se está haciendo el cobro.
 
 **¿Qué limitación tiene el sistema batch que el online resuelve, y qué cuesta resolverla?**
 
-_(tu respuesta)_
+El batch solo sirve para casos que se conocen de antemano y sus predicciones pueden quedar viejas, porque no usa lo que pasó después de que se calculó el lote. Si llega un caso nuevo o algo cambia durante el día no hay predicción para eso. El online lo resuelve porque predice en el momento con datos frescos. Pero cuesta más, hay que tener un servicio encendido todo el tiempo que responda en milisegundos, calcular las features en tiempo real igual que en el entrenamiento, aguantar picos de peticiones y vigilar que no se caiga.
 
 ## Pregunta de apertura
 
 La app de taxis usa dos modelos: uno estima la tarifa antes de pedir el viaje, otro decide si un pago es fraude. ¿Alguno de los dos se podría calcular una vez por noche para todos los casos posibles? ¿Cuál tiene que responder en el momento, y en cuánto tiempo?
 
-_(tu respuesta)_
+**La tarifa sí, en parte.** Para los viajes reservados para el día siguiente, el origen, el destino y la hora se conocen de antemano, así que se pueden estimar de noche, en lote, y dejar en una tabla. Lo que no se puede hacer de noche es calcular *todos los casos posibles*: la distancia es continua y el pasajero puede pedir cualquier combinación de zonas a cualquier hora. Para un viaje pedido en el momento, la tarifa tiene que calcularse cuando escribe el destino, en menos de un segundo, porque está mirando la pantalla.
+
+**El fraude tiene que responder en el momento**, siempre. Depende del pago mismo (el monto, la tarjeta, el dispositivo), que no existe hasta que el pasajero paga, y la decisión tiene que tomarse antes de aprobar el cobro. Debería responder en unas decenas o pocos cientos de milisegundos, dentro del flujo de pago, sin que el pasajero note la espera.
 
 ## Ejercicio 1: la tarifa de los viajes programados, por lotes
 
@@ -167,4 +169,14 @@ Es decir: la feature calculó 10.0, la prueba esperaba 11.0, en la línea 55, y 
 
 Hoy la app lee las tarifas de una tabla calculada de noche. Pero cuando un pasajero escribe un destino que no estaba reservado, no hay ninguna fila que leer. ¿Qué tendría que existir para que la app le pregunte al modelo en ese momento, y qué le mandaría?
 
-_(tu respuesta)_
+**Un servicio en línea** que tenga el modelo cargado en memoria y responda por HTTP: una API (con FastAPI, por ejemplo) con una ruta `POST /predecir`, encendida todo el tiempo y con una dirección que la app conozca.
+
+La app le mandaría, en JSON, **los datos del viaje que existen en el momento de pedirlo**:
+- `fecha_hora_inicio`;
+- `zona_origen` y `zona_destino`;
+- la distancia estimada de la ruta;
+- `pasajeros` y `metodo_pago`, si se conocen.
+
+Nunca la duración ni la propina, que se conocen al terminar el viaje.
+
+El servicio valida la entrada con un esquema. Si falta un campo obligatorio, responde un error 422 en vez de inventar una tarifa. Después calcula las mismas features que en el entrenamiento (hora pico, `es_tarifa_fija`) y devuelve la tarifa estimada y la versión del modelo que la calculó.

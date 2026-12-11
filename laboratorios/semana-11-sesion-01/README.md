@@ -30,17 +30,26 @@ A partir de la lectura previa:
 
 **Según el artículo, ¿qué tres cosas hay que versionar en un proyecto de machine learning, y con qué herramienta versiona el autor cada una?**
 
-_(tu respuesta)_
+Hay que versionar el código, los datos y el modelo. El código se versiona con Git como en cualquier proyecto. Los datos se versionan con DVC, que guarda los archivos grandes en un almacenamiento aparte y deja en Git solo un archivo pequeño que apunta a la versión exacta. Los modelos se versionan registrando cada entrenamiento con sus parámetros, sus métricas y el modelo guardado, con una herramienta como MLflow o también con DVC. Así cada resultado queda unido a la versión del código y de los datos que lo produjeron.
 
 **¿Por qué no alcanza con Git para versionar los datos?**
 
-_(tu respuesta)_
+Porque Git está hecho para archivos de texto pequeños que cambian poco a poco, y los datos suelen ser archivos muy grandes o binarios. Guardar cada versión completa de un dataset de varios gigas haría el repositorio enorme y lento, y GitHub ni siquiera acepta archivos tan grandes. Además Git no muestra bien las diferencias entre dos versiones de un archivo de datos. Por eso los datos van en otro almacenamiento y en Git solo queda la referencia a cada versión.
 
 ## Pregunta de apertura
 
 Dos compañeros reportan errores distintos para "el mismo" gradient boosting sobre los mismos datos de taxis. ¿Qué tendrías que saber de cada corrida para descubrir por qué no coinciden?
 
-_(tu respuesta)_
+Todo lo que podría cambiar el resultado, y no solo el error final:
+
+- **La división de los datos:** qué viajes quedaron en prueba (la semilla). Fue la causa en el laboratorio: el mismo gradient boosting dio 1.2754 con la semilla 42 y 1.1867 con la 7.
+- **Los datos:** qué versión del archivo, con cuántas filas y con qué limpieza (una huella del archivo).
+- **Los hiperparámetros**, incluido `random_state`.
+- **El código:** la preparación y el commit con que se corrió.
+- **El ambiente:** las versiones de scikit-learn y pandas.
+- **El modelo entrenado**, para volver a evaluarlo sin reentrenar.
+
+Sin eso registrado en cada corrida, no hay forma de saber cuál de las dos tiene razón. Lo más probable es que las dos la tengan, sobre divisiones distintas.
 
 ## Ejercicio 1: registrar cada corrida con MLflow
 
@@ -158,4 +167,6 @@ Necesita el mismo código, los mismos datos, la misma división, los mismos hipe
 
 Hoy elegiste el modelo con menor error sobre los 595 viajes de prueba. ¿Cuánto cambiaría ese error si la división hubiera sido otra? ¿Lo viste en algún lado del registro?
 
-_(tu respuesta)_
+Bastante, en comparación con lo que separaba a los modelos. Con validación cruzada de 5 pliegues, el mismo gradient boosting dio 1.28, 1.24, 1.16, 1.24 y 1.23 (promedio 1.2288, desviación 0.036). Entre el mejor y el peor pliegue hay 0.12 dólares: unas cinco veces lo que separaba al gradient boosting del bosque con una sola división (0.02). Ya lo había visto con la semilla: 1.2754 con la 42 y 1.1867 con la 7.
+
+En el registro **no se veía**. Cada corrida guarda un solo número, el error sobre sus 595 viajes de prueba, sin ningún rango alrededor. Solo comparando dos corridas con distinta `semilla_division` aparece la diferencia. Por eso el error tiene que reportarse con su variación (promedio y desviación de varios pliegues), y no como un número único.
